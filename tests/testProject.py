@@ -54,6 +54,7 @@ changedValues = {
 	'diskEdgeSoftness': 0.45,
 	'diskTurbulenceDetail': 3,
 	'diskStreakStretch': 7.5,
+	'diskTextureRepeats': 12,
 	'exposure': 0.5,
 	'toneMapping': 'reinhard',
 	'bloomStrength': 0.4,
@@ -99,6 +100,9 @@ class TestProject(unittest.TestCase):
 		writeTestSky(skyPath)
 		values = settings.mergeSettings(changedValues)
 		values['skyPath'] = skyPath
+		texturePath = os.path.join(self.folder, 'textures', 'test.png')
+		writeTestSky(texturePath)
+		values['diskTexturePath'] = texturePath
 		defaults = settings.defaultSettings()
 		for entry in settings.schema:
 			self.assertNotEqual(values[entry['key']], defaults[entry['key']], entry['key'] + ' is not changed from default')

@@ -335,6 +335,42 @@ __device__ float3 sheetColor(const float* sheet, int samples, float3 p, float ti
 		shade * (fill[2] + line * (stroke[2] - fill[2])));
 }
 
+// Position in a mirrored tiling, in texels: even tiles run forward and odd tiles backward, so
+// neighbouring tile edges always match
+__device__ float mirroredTexel(float tileCoordinate, int size)
+{
+	float phase = tileCoordinate - 2.0f * floorf(tileCoordinate * 0.5f);
+	if (phase > 1.0f) {
+		phase = 2.0f - phase;
+	}
+	return fminf(fmaxf(phase * (float)size - 0.5f, 0.0f), (float)(size - 1));
+}
+
+// Bilinear lookup of an RGB image (row-major, height by width by 3) at tile coordinates (u, v)
+__device__ float3 sampleMirrored(const float* image, int width, int height, float u, float v)
+{
+	float px = mirroredTexel(u, width);
+	float py = mirroredTexel(v, height);
+	int x0 = (int)px;
+	int y0 = (int)py;
+	int x1 = min(x0 + 1, width - 1);
+	int y1 = min(y0 + 1, height - 1);
+	float fx = px - (float)x0;
+	float fy = py - (float)y0;
+	const float* a = image + 3 * (y0 * width + x0);
+	const float* b = image + 3 * (y0 * width + x1);
+	const float* c = image + 3 * (y1 * width + x0);
+	const float* d = image + 3 * (y1 * width + x1);
+	float wa = (1.0f - fx) * (1.0f - fy);
+	float wb = fx * (1.0f - fy);
+	float wc = (1.0f - fx) * fy;
+	float wd = fx * fy;
+	return make_float3(
+		wa * a[0] + wb * b[0] + wc * c[0] + wd * d[0],
+		wa * a[1] + wb * b[1] + wc * c[1] + wd * d[1],
+		wa * a[2] + wb * b[2] + wc * c[2] + wd * d[2]);
+}
+
 extern "C" __global__ void traceKerrSchild(
 	const float* origins, int originStride,
 	const float* directions, int count,
@@ -342,6 +378,7 @@ extern "C" __global__ void traceKerrSchild(
 	int diskEnabled, float diskInner, float diskOuter, float diskTemperature, float diskIntensity,
 	float diskOpacity, float dopplerStrength, float rotationSign, float turbulence, unsigned int seed, float sceneTime,
 	float opacityFalloff, float edgeSoftness, int turbulenceOctaves, float streakStretch,
+	const float* diskTexture, int textureWidth, int textureHeight, int textureEnabled, float textureRepeats,
 	const float* blackbodyTable, int tableSize, float tableLogMinimum, float tableLogMaximum,
 	const float* holes, int holeCount,
 	const float* sheet, int sheetSamples, float* sheetPoints, int recordSheet,
@@ -505,8 +542,9 @@ extern "C" __global__ void traceKerrSchild(
 		// A blackbody seen at shifted temperature: color follows the shifted temperature, brightness its fourth power
 		float relative = seenTemperature / diskTemperature;
 		float intensity = diskIntensity * relative * relative * relative * relative;
+		// Angle in the frame orbiting with the gas at this radius, so patterns on the disk shear as it turns
+		float comovingAngle = atan2f(cy, cx) - fmodf(angularVelocity * sceneTime, twoPi);
 		if (turbulence > 0.0f) {
-			float comovingAngle = atan2f(cy, cx) - fmodf(angularVelocity * sceneTime, twoPi);
 			intensity *= turbulenceFactor(crossingRadius, comovingAngle, turbulence, seed, turbulenceOctaves, streakStretch);
 		}
 		// Cooler gas is clearer, and the outer band fades out with a smoothstep instead of ending
@@ -520,6 +558,14 @@ extern "C" __global__ void traceKerrSchild(
 			localOpacity *= fade * fade * (3.0f - 2.0f * fade);
 		}
 		float3 emitted = blackbodyLookup(blackbodyTable, tableSize, tableLogMinimum, tableLogMaximum, seenTemperature);
+		if (textureEnabled) {
+			// Tiles keep the image's proportions at every radius: a tile spans 2 pi r / repeats of arc
+			// and 2 pi / repeats * height / width in log radius
+			float u = comovingAngle / twoPi * textureRepeats;
+			float v = logf(crossingRadius / diskInner) * textureRepeats / twoPi * ((float)textureWidth / (float)textureHeight);
+			float3 texel = sampleMirrored(diskTexture, textureWidth, textureHeight, u, v);
+			emitted = make_float3(emitted.x * texel.x, emitted.y * texel.y, emitted.z * texel.z);
+		}
 		float weight = transmittance * localOpacity * intensity;
 		color.x += weight * emitted.x;
 		color.y += weight * emitted.y;

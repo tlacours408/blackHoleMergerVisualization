@@ -1,12 +1,15 @@
 """Accretion disk geometry: disabled disk, far-side lensing and turbulence behavior."""
 import math
 import os
+import shutil
+import tempfile
 import unittest
 
 import cv2
 import numpy
 
 import blackbody
+import color
 import environment
 import renderCli
 import settings
@@ -39,6 +42,22 @@ def diskSamples(values, xs, ys):
 	directions[:, 2] = -1.0
 	result = renderer.traceRays(origins, directions, values['integrationTolerance'], values['maxSteps'], renderer.minimumEscapeRadius, renderer.diskArguments(values))
 	return result[3].get().astype(numpy.float64) @ blackbody.luminanceWeights, result[4].get().astype(numpy.float64)
+
+
+def ringSamples(values, radius, angles, sceneTime):
+	"""Disk RGB for rays dropped straight onto the disk at one radius and many angles."""
+	xs = radius * numpy.cos(angles)
+	ys = radius * numpy.sin(angles)
+	origins = numpy.stack([xs, ys, numpy.full(len(xs), dropHeight)], axis=1).astype(numpy.float32)
+	directions = numpy.zeros((len(xs), 3), dtype=numpy.float32)
+	directions[:, 2] = -1.0
+	result = renderer.traceRays(origins, directions, values['integrationTolerance'], values['maxSteps'], renderer.minimumEscapeRadius, renderer.diskArguments(values), sceneTime)
+	return result[3].get().astype(numpy.float64)
+
+
+# A smooth 40 to 100 M disk with no beaming, so only the texture varies around a ring
+plainRing = {'skyPath': '', 'diskTurbulence': 0.0, 'dopplerStrength': 0.0, 'diskInnerRadius': 40.0, 'diskOuterRadius': 100.0}
+exampleTexture = os.path.join(renderCli.appFolder, 'textures', 'denimFabric.jpg')
 
 
 def turbulenceFactor(values, base, xs, ys):
@@ -233,6 +252,78 @@ class TestDisk(unittest.TestCase):
 		turbulent = diskSamples(values, xs.ravel()[onDisk], ys.ravel()[onDisk])[0]
 		plain = diskSamples(base, xs.ravel()[onDisk], ys.ravel()[onDisk])[0]
 		self.assertLess(abs(float((turbulent / plain).mean()) - 1.0), 0.05)
+
+	def testDiskTextureLoadsShrunkLinearAndNormalized(self):
+		# The committed example is exactly diskTextureMaxWidth square; a local wide photo also checks the shrink
+		path = os.path.join(renderCli.appFolder, 'textures', 'denimFabric.jpg')
+		texture = renderer.loadDiskTexture(path)
+		self.assertEqual(texture.shape, (2048, 2048, 3))
+		self.assertTextureNormalized(path, texture)
+		widePath = os.path.join(renderCli.appFolder, 'renders', 'Texturelabs_Fabric_120XL.jpg')
+		if not os.path.isfile(widePath):
+			return
+		texture = renderer.loadDiskTexture(widePath)
+		self.assertEqual(texture.shape[1], renderer.diskTextureMaxWidth)
+		self.assertLessEqual(abs(texture.shape[0] - 1366), 1)
+		self.assertTextureNormalized(widePath, texture)
+
+	def testUniformTextureLeavesDiskUnchanged(self):
+		folder = tempfile.mkdtemp()
+		try:
+			greyPath = os.path.join(folder, 'grey.png')
+			cv2.imwrite(greyPath, numpy.full((8, 8, 3), 128, dtype=numpy.uint8))
+			angles = numpy.linspace(0.0, 2.0 * math.pi, 720, endpoint=False)
+			plain = singleHole.settingsFor(plainRing)
+			textured = singleHole.settingsFor(dict(plainRing, diskTexturePath=greyPath))
+			for radius in (45.0, 70.0, 95.0):
+				expected = ringSamples(plain, radius, angles, 0.0)
+				self.assertGreater(float(expected.min()), 0.0)
+				numpy.testing.assert_allclose(ringSamples(textured, radius, angles, 0.0), expected, rtol=1e-5, atol=1e-7)
+		finally:
+			shutil.rmtree(folder)
+
+	def testTextureOrbitsWithTheGas(self):
+		values = singleHole.settingsFor(dict(plainRing, diskTexturePath=exampleTexture, diskTextureRepeats=2))
+		radius = 70.0
+		elapsed = 100.0
+		count = 3600
+		angles = numpy.arange(count) * (2.0 * math.pi / count)
+		weights = blackbody.luminanceWeights
+		before = ringSamples(values, radius, angles, 0.0) @ weights
+		after = ringSamples(values, radius, angles, elapsed) @ weights
+		before -= before.mean()
+		after -= after.mean()
+		# Circular cross-correlation: the lag that best maps the earlier ring onto the later one
+		correlation = numpy.real(numpy.fft.ifft(numpy.fft.fft(after) * numpy.conj(numpy.fft.fft(before))))
+		lag = int(numpy.argmax(correlation))
+		if lag > count // 2:
+			lag -= count
+		measured = math.degrees(lag * 2.0 * math.pi / count)
+		expected = math.degrees(elapsed / radius ** 1.5)
+		self.assertLess(abs(measured - expected), 1.0)
+
+	def testNoSeamWhereTheRingCloses(self):
+		values = singleHole.settingsFor(dict(plainRing, diskTexturePath=exampleTexture, diskTextureRepeats=8))
+		repeats = values['diskTextureRepeats']
+		step = math.radians(0.02)
+		radii = numpy.linspace(60.0, 90.0, 31)
+		# atan2 wraps at the -X axis, where the tile coordinate jumps by the repeat count
+		edges = [math.pi] + [index * 2.0 * math.pi / repeats for index in range(1, repeats // 2)]
+		jumps = []
+		for edge in edges:
+			total = 0.0
+			for radius in radii:
+				pair = ringSamples(values, radius, numpy.array([edge - step, edge + step]), 0.0) @ blackbody.luminanceWeights
+				total += abs(pair[1] - pair[0]) / max(abs(pair[0]), 1e-12)
+			jumps.append(total / len(radii))
+		self.assertLessEqual(jumps[0], max(jumps[1:]))
+
+	def assertTextureNormalized(self, path, texture):
+		self.assertLess(abs(float(numpy.mean(texture @ color.luminanceWeights)) - 1.0), 1e-5)
+		full = color.srgbDecode(cv2.imread(path, cv2.IMREAD_COLOR)[:, :, ::-1] / 255.0)
+		fullRatio = float(full[:, :, 2].mean() / full[:, :, 0].mean())
+		ratio = float(texture[:, :, 2].mean() / texture[:, :, 0].mean())
+		self.assertLess(abs(ratio / fullRatio - 1.0), 0.01)
 
 
 if __name__ == '__main__':

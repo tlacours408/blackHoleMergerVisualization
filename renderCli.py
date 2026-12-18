@@ -21,19 +21,18 @@ import still
 appFolder = os.path.dirname(os.path.abspath(__file__))
 
 
-def skyFilePath(values):
-	"""Absolute sky texture path, or '' for the labeled test sky."""
-	path = values['skyPath']
+def assetPath(path):
+	"""Absolute path of a path setting's file, or '' when the setting is empty."""
 	if path == '':
 		return ''
-	# Relative sky paths belong to the project folder, so renders work from any working directory
+	# Relative asset paths belong to the app folder, so renders work from any working directory
 	if not os.path.isabs(path):
 		path = os.path.normpath(os.path.join(appFolder, path))
 	return path
 
 
 def loadSkyForSettings(values):
-	path = skyFilePath(values)
+	path = assetPath(values['skyPath'])
 	if path == '':
 		return environment.makeTestSky(), 'labeled test sky'
 	if not os.path.isfile(path):

@@ -23,6 +23,11 @@ appModelId = 'blackHoleMerger.renderer'
 panelWidth = 380
 projectFilter = 'Black hole merger project (*' + project.fileExtension + ')'
 customSizeText = 'Custom'
+# Browse dialog per path setting: caption, start folder under the app folder, button tooltip
+browseTargets = {
+	'skyPath': {'caption': 'Sky image', 'folder': 'sky', 'tooltip': 'Pick a sky image file.', 'filter': 'Images (*.exr *.png *.tif *.tiff *.jpg *.jpeg)'},
+	'diskTexturePath': {'caption': 'Disk texture', 'folder': 'textures', 'tooltip': 'Pick an image to lay on the disk.', 'filter': 'Images (*.png *.tif *.tiff *.jpg *.jpeg)'}
+}
 gpuOkStyle = 'color: #2a7a2a;'
 gpuFailStyle = 'color: #b00020; font-weight: bold;'
 # Banner over the preview while the settings are invalid and the preview cannot update
@@ -584,8 +589,8 @@ class MainWindow(QtWidgets.QMainWindow):
 		label.setToolTip(entry['tooltip'])
 		if entry['type'] == 'path':
 			browse = QtWidgets.QPushButton('Browse...')
-			browse.setToolTip('Pick a sky image file.')
-			browse.clicked.connect(self.browseSky)
+			browse.setToolTip(browseTargets[entry['key']]['tooltip'])
+			browse.clicked.connect(functools.partial(self.browsePath, entry['key']))
 			row = QtWidgets.QHBoxLayout()
 			row.addWidget(widget, 1)
 			row.addWidget(browse)
@@ -769,11 +774,12 @@ class MainWindow(QtWidgets.QMainWindow):
 			if settings.colorPattern.fullmatch(text) is not None:
 				self.colorButtons[key].setStyleSheet('background: ' + text + ';')
 
-	def browseSky(self):
-		path, chosenFilter = QtWidgets.QFileDialog.getOpenFileName(self, 'Sky image', os.path.join(renderCli.appFolder, 'sky'), 'Images (*.exr *.png *.tif *.tiff *.jpg *.jpeg)')
+	def browsePath(self, key):
+		target = browseTargets[key]
+		path, chosenFilter = QtWidgets.QFileDialog.getOpenFileName(self, target['caption'], os.path.join(renderCli.appFolder, target['folder']), target['filter'])
 		if path == '':
 			return
-		entry, widget = self.controls['skyPath']
+		entry, widget = self.controls[key]
 		widget.setText(os.path.normpath(path))
 		self.onControlChanged()
 

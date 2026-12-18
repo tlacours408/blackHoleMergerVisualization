@@ -1,6 +1,7 @@
 """Live GPU benchmark: 512 preview and 4096 production dome renders of the default scene,
 two black holes with the circumbinary disk and the gravitational-wave sheet, at show time 0
-(inspiral) and again 1 s into the ringdown, where the merged hole spins and is stretched.
+(inspiral) and again 1 s into the ringdown, where the merged hole spins and is stretched, and
+at show time 0 with the example disk texture.
 
 Usage: python tests/benchmark.py
 Targets: preview 10 fps or better (100 ms or less), production 60 s or less,
@@ -34,6 +35,8 @@ previewOverrides = dict(settings.defaultPreviewValues(), **binaryScene)
 productionOverrides = dict(binaryScene, outputWidth=4096, outputHeight=4096)
 # One show second into the ringdown: the merged hole at full spin with most of its stretch left
 showDefaults = settings.defaultSettings()
+# The committed example texture on the disk
+textureScene = {'diskTexturePath': 'textures/denimFabric.jpg'}
 ringdownScene = {'showTime': showDefaults['inspiralDuration'] + showDefaults['plungeDuration'] + 1.0}
 
 
@@ -129,6 +132,8 @@ def main():
 	failures += report(measure('Production', productionOverrides, sky, 1), productionTargetSeconds)
 	failures += report(measure('Preview ringdown', dict(previewOverrides, **ringdownScene), sky, previewRepeats), previewTargetSeconds)
 	failures += report(measure('Production ringdown', dict(productionOverrides, **ringdownScene), sky, 1), productionTargetSeconds)
+	failures += report(measure('Preview textured', dict(previewOverrides, **textureScene), sky, previewRepeats), previewTargetSeconds)
+	failures += report(measure('Production textured', dict(productionOverrides, **textureScene), sky, 1), productionTargetSeconds)
 
 	failures += measureOversized(sky)
 

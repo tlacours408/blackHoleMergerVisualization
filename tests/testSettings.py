@@ -17,6 +17,16 @@ class TestSettings(unittest.TestCase):
 			values['cameraElevation'] = badValue
 			self.assertEqual(len(settings.validateSettings(values)), 1)
 
+	def testDiskTextureRules(self):
+		values = settings.defaultSettings()
+		self.assertEqual(values['diskTexturePath'], '')
+		values['diskTextureRepeats'] = 7
+		self.assertEqual(settings.validateSettings(values), ['Disk texture repeats must be even, so mirrored tiles close around the ring'])
+		values = settings.defaultSettings()
+		values['diskTexturePath'] = 'renders/noSuchTexture.png'
+		expected = 'Disk texture not found: ' + renderCli.assetPath('renders/noSuchTexture.png')
+		self.assertEqual(settings.validateSettings(values), [expected])
+
 	def testDomeMustBeSquare(self):
 		with self.assertRaises(ValueError):
 			settings.mergeSettings({'outputWidth': 512, 'outputHeight': 300})

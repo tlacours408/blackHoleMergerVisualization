@@ -8,6 +8,7 @@ Distances are in units of total mass M (G = c = M = 1). Angles are degrees.
 """
 import copy
 import math
+import os
 import re
 
 import binary
@@ -232,6 +233,16 @@ schema = [
 		'key': 'diskSeed', 'group': 'disk', 'type': 'int', 'unit': '',
 		'min': 0, 'max': 999999, 'default': 1, 'choices': None, 'step': 1,
 		'tooltip': 'Picks a different turbulence pattern. The same seed always gives the same pattern.'
+	},
+	{
+		'key': 'diskTexturePath', 'group': 'disk', 'type': 'path', 'unit': '',
+		'min': None, 'max': None, 'default': '', 'choices': None,
+		'tooltip': 'Image (PNG, JPG or TIFF) laid on the disk: wrapped around the ring in mirrored tiles, orbiting with the gas and multiplied into its light, so lensing, beaming and redshift still apply. Artistic license. Leave empty for no texture.'
+	},
+	{
+		'key': 'diskTextureRepeats', 'group': 'disk', 'type': 'int', 'unit': '',
+		'min': 2, 'max': 64, 'default': 8, 'choices': None, 'step': 2,
+		'tooltip': 'How many tiles of the disk texture go around the ring. Must be even, so the mirrored tiles close. Tile height follows from the image proportions.'
 	},
 	{
 		'key': 'waveSheetEnabled', 'group': 'waves', 'type': 'bool', 'unit': '',
@@ -538,6 +549,14 @@ def validateSettings(values):
 		errors.append('Dome images must be square: outputWidth and outputHeight must match')
 	if len(errors) == 0 and values['diskInnerRadius'] >= values['diskOuterRadius']:
 		errors.append('Disk inner radius must be smaller than the outer radius')
+	if len(errors) == 0 and values['diskTextureRepeats'] % 2 != 0:
+		errors.append('Disk texture repeats must be even, so mirrored tiles close around the ring')
+	if len(errors) == 0 and values['diskTexturePath'] != '':
+		# Imported here because renderCli imports this module; it is the single source for resolving asset paths
+		import renderCli
+		texturePath = renderCli.assetPath(values['diskTexturePath'])
+		if not os.path.isfile(texturePath):
+			errors.append('Disk texture not found: ' + texturePath)
 	if len(errors) == 0 and not binary.massRatioAllowed(values['firstMass'], values['secondMass']):
 		errors.append('The heavier black hole may be at most ' + str(int(binary.maxMassRatio)) + ' times the lighter one')
 	if len(errors) == 0 and values['diskEnabled'] and values['blackHoles'] == 'two' and values['diskInnerRadius'] < diskCavityFactor * values['separation']:

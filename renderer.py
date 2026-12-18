@@ -3,6 +3,7 @@ import math
 import os
 
 import cupy
+import cv2
 import numpy
 
 import binary
@@ -13,6 +14,7 @@ import environment
 import kerrSchild
 import merger
 import projection
+import renderCli
 
 outcomeEscaped = 0
 outcomeCaptured = 1
@@ -34,6 +36,9 @@ kernelPath = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trace.cu'
 compiledKernel = None
 gpuSkyCache = {'source': None, 'gpuSky': None}
 blackbodyCache = {'table': None, 'logMinimum': 0.0, 'logMaximum': 0.0}
+# Widest disk texture kept: about 34 MB on the GPU for a 3:2 image; the full-size fabric photo would be 506 MB
+diskTextureMaxWidth = 2048
+diskTextureCache = {'path': None, 'texture': None}
 
 
 def traceKernel():
@@ -57,6 +62,35 @@ def blackbodyTable():
 	return blackbodyCache
 
 
+def loadDiskTexture(path):
+	"""Disk texture as float32 linear RGB (height, width, 3), at most diskTextureMaxWidth wide,
+	scaled so its mean Rec. 709 luminance is 1: the image's hue stays and the disk keeps its brightness."""
+	encoded = cv2.imread(path, cv2.IMREAD_COLOR)
+	if encoded is None:
+		raise ValueError('Could not read disk texture: ' + path)
+	decodeTable = color.srgbDecode(numpy.arange(256) / 255.0).astype(numpy.float32)
+	# Decode before shrinking so neighbouring texels average in linear light
+	linear = decodeTable[encoded[:, :, ::-1]]
+	height, width = linear.shape[:2]
+	if width > diskTextureMaxWidth:
+		newHeight = max(1, int(round(height * diskTextureMaxWidth / width)))
+		linear = cv2.resize(linear, (diskTextureMaxWidth, newHeight), interpolation=cv2.INTER_AREA)
+	meanLuminance = float(numpy.mean(linear @ color.luminanceWeights))
+	if meanLuminance <= 0.0:
+		raise ValueError('Disk texture is black: ' + path)
+	return numpy.ascontiguousarray(linear / meanLuminance, dtype=numpy.float32)
+
+
+def gpuDiskTexture(path):
+	"""The disk texture on the GPU, keeping one image cached by resolved path."""
+	if diskTextureCache['path'] != path:
+		# Drop the old image first so two never sit in GPU memory at once
+		diskTextureCache['texture'] = None
+		diskTextureCache['texture'] = cupy.asarray(loadDiskTexture(path))
+		diskTextureCache['path'] = path
+	return diskTextureCache['texture']
+
+
 def diskArguments(values):
 	"""Disk settings as the kernel's scalar arguments; None when no disk is drawn."""
 	if not values['diskEnabled']:
@@ -74,8 +108,18 @@ def diskArguments(values):
 		'opacityFalloff': values['diskOpacityFalloff'],
 		'edgeSoftness': values['diskEdgeSoftness'],
 		'turbulenceOctaves': values['diskTurbulenceDetail'],
-		'streakStretch': values['diskStreakStretch']
+		'streakStretch': values['diskStreakStretch'],
+		'texture': diskTextureFor(values),
+		'textureRepeats': values['diskTextureRepeats']
 	}
+
+
+def diskTextureFor(values):
+	"""The disk texture on the GPU, or None when the setting is empty."""
+	path = renderCli.assetPath(values['diskTexturePath'])
+	if path == '':
+		return None
+	return gpuDiskTexture(path)
 
 
 # Spacing in M of the phase and amplitude samples across the sheet's retarded-time span; resolves the
@@ -162,7 +206,13 @@ def traceRays(origins, directions, tolerance, maxSteps, escapeRadius, disk=None,
 		diskEnabled = 0
 		# The kernel skips every disk argument when disabled; these only fill the slots
 		disk = {'inner': 0.0, 'outer': 0.0, 'temperature': 1.0, 'intensity': 0.0, 'opacity': 0.0, 'dopplerStrength': 0.0, 'rotationSign': 1.0, 'turbulence': 0.0, 'seed': 0,
-			'opacityFalloff': 0.0, 'edgeSoftness': 0.0, 'turbulenceOctaves': 1, 'streakStretch': 1.0}
+			'opacityFalloff': 0.0, 'edgeSoftness': 0.0, 'turbulenceOctaves': 1, 'streakStretch': 1.0, 'texture': None, 'textureRepeats': 2}
+	textureEnabled = 1
+	texture = disk['texture']
+	if texture is None:
+		textureEnabled = 0
+		# One white texel fills the pointer slot; the kernel never reads it when the texture is off
+		texture = cupy.ones((1, 1, 3), dtype=cupy.float32)
 	if holes is None:
 		holes = singleHole
 	gpuHoles = cupy.ascontiguousarray(cupy.asarray(kerrSchild.tracedRows(holes), dtype=cupy.float32))
@@ -183,6 +233,7 @@ def traceRays(origins, directions, tolerance, maxSteps, escapeRadius, disk=None,
 		numpy.float32(disk['dopplerStrength']), numpy.float32(disk['rotationSign']), numpy.float32(disk['turbulence']),
 		numpy.uint32(disk['seed']), numpy.float32(sceneTime),
 		numpy.float32(disk['opacityFalloff']), numpy.float32(disk['edgeSoftness']), numpy.int32(disk['turbulenceOctaves']), numpy.float32(disk['streakStretch']),
+		texture, numpy.int32(texture.shape[1]), numpy.int32(texture.shape[0]), numpy.int32(textureEnabled), numpy.float32(disk['textureRepeats']),
 		table['table'], numpy.int32(blackbody.tableSize), numpy.float32(table['logMinimum']), numpy.float32(table['logMaximum']),
 		gpuHoles, numpy.int32(gpuHoles.shape[0]),
 		gpuSheet, numpy.int32(sheetSamples), sheetPoints, numpy.int32(int(recordSheet)),

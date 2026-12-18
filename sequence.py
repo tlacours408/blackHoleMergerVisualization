@@ -50,17 +50,22 @@ def tempName(frame, values):
 	return stem + tempMarker + extension
 
 
-def skyHash(values):
-	path = renderCli.skyFilePath(values)
-	if path == '' or not os.path.isfile(path):
-		return 'labeled test sky'
+def fileDigest(path):
+	"""SHA-256 of a file's contents, read in chunks so large images never sit in memory twice."""
 	digest = hashlib.sha256()
-	with open(path, 'rb') as skyFile:
-		chunk = skyFile.read(skyHashChunkBytes)
+	with open(path, 'rb') as assetFile:
+		chunk = assetFile.read(skyHashChunkBytes)
 		while len(chunk) > 0:
 			digest.update(chunk)
-			chunk = skyFile.read(skyHashChunkBytes)
+			chunk = assetFile.read(skyHashChunkBytes)
 	return digest.hexdigest()
+
+
+def skyHash(values):
+	path = renderCli.assetPath(values['skyPath'])
+	if path == '' or not os.path.isfile(path):
+		return 'labeled test sky'
+	return fileDigest(path)
 
 
 def hashNumber(value):
@@ -71,7 +76,7 @@ def hashNumber(value):
 
 
 def renderHash(values, keyframes):
-	"""Hash of the settings, camera keys and sky content that decide every frame's pixels."""
+	"""Hash of the settings, camera keys, sky and disk texture content that decide every frame's pixels."""
 	skipped = list(unhashedKeys)
 	# With keys, the keyed camera settings come from the keys on every frame, so scrubbing cannot change the hash
 	if len(keyframes) > 0:
@@ -87,6 +92,10 @@ def renderHash(values, keyframes):
 			camera[key] = hashNumber(keyframe['camera'][key])
 		hashedKeys.append({'time': keyframe['time'], 'camera': camera})
 	document = {'settings': hashed, 'keyframes': hashedKeys, 'sky': skyHash(values)}
+	# Added only when set, so untextured sequences keep their hash; validation guarantees the file exists
+	texturePath = renderCli.assetPath(values['diskTexturePath'])
+	if texturePath != '':
+		document['diskTexture'] = fileDigest(texturePath)
 	return hashlib.sha256(json.dumps(document, sort_keys=True).encode('utf-8')).hexdigest()
 
 

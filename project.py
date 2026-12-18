@@ -80,11 +80,12 @@ def loadProject(path):
 	document = readDocument(path)
 	stored = dict(olderFileValues)
 	stored.update(document['settings'])
-	values = settings.mergeSettings(stored)
 	projectFolder = os.path.dirname(os.path.abspath(path))
+	# Resolve before validating: validation checks that the disk texture file exists
 	for entry in pathEntries():
-		values[entry['key']] = absoluteFrom(values[entry['key']], projectFolder)
-	return values
+		if isinstance(stored.get(entry['key']), str):
+			stored[entry['key']] = absoluteFrom(stored[entry['key']], projectFolder)
+	return settings.mergeSettings(stored)
 
 
 def loadKeyframes(path):

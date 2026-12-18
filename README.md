@@ -25,7 +25,7 @@ In the app, File > Presets loads a ready-made scene, the timeline plays the show
 
 Plans: [plans/20261217_blackHoleMerger_plan.md](plans/20261217_blackHoleMerger_plan.md) (core renderer, done) and [plans/20261218_disksJetsKeyframes_plan.md](plans/20261218_disksJetsKeyframes_plan.md) (keyframes, mini disks, artistic extras, jets).
 
-License: MIT, see [LICENSE](LICENSE). The star map in `sky/` is NASA public domain; credit under Star map.
+License: MIT, see [LICENSE](LICENSE). The star map in `sky/` is NASA public domain; credit under Star map. The example disk texture `textures/denimFabric.jpg` is "Denim Fabric" by Rob Tuytel from [Poly Haven](https://polyhaven.com/a/denim_fabric), CC0.
 
 ## Setup
 
@@ -140,6 +140,7 @@ The disk is a thin glowing plane in the orbital plane, lensed by the holes, with
 - **Opacity**. Disk opacity applies at the hottest ring. Cooler gas is clearer: local opacity is Disk opacity times (T / T_peak) to the power Opacity falloff (default 4; 0 gives one opacity everywhere). Glow scales with opacity, so see-through gas is also dimmer.
 - **Outer edge**. Edge softness is the share of the disk width over which the outer edge fades out in glow and opacity (default 0.3; 0 is a hard edge).
 - **Turbulence**. A streaky brightness pattern that orbits with the gas. Turbulence sets its strength, Turbulence detail the number of ever finer layers (default 5), and Streak stretch how many times longer the cells are along the orbit than across it (default 4). The seed picks the pattern.
+- **Disk texture** (artistic license). Any PNG, JPG or TIFF image laid on the disk; empty means none. The repository includes `textures/denimFabric.jpg`, a CC0 denim. The image is wrapped around the ring: angle runs along its width, and log radius from the inner edge along its height. Disk texture repeats (even, default 8) sets how many tiles go around, and tile height follows so tiles keep the image's proportions at every radius. Tiles are mirrored, so neighbouring edges match and the ring closes without a seam. The texture orbits with the gas like the turbulence, so the faster inner disk shears it into a spiral over time. It multiplies the disk's light after the physics: the image is converted to linear light and scaled to an average brightness of 1, so the disk keeps its overall brightness and the image its hue. Lensing, Doppler beaming and gravitational redshift still shape the result, so the approaching side stays brighter. Opacity is unchanged. A missing texture file is an error, shown on the preview. Replacing the image under the same file name changes the sequence hash, so a resumed render never mixes the two.
 
 Projects saved before these settings existed open with the defaults above. The disk is still a flat illustration of a thin disk, not a gas simulation: it has no thickness, and its density, cavity edge and turbulence are not computed from fluid dynamics.
 

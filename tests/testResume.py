@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 import cv2
+import numpy
 
 import environment
 import renderCli
@@ -143,6 +144,15 @@ class TestResume(unittest.TestCase):
 		with open(second, 'wb') as skyFile:
 			skyFile.write(b'other sky bytes')
 		self.assertNotEqual(sequence.renderHash(values, []), sequence.renderHash(copied, []))
+
+	def testDiskTextureCountsByContent(self):
+		texturePath = os.path.join(self.folder, 'texture.png')
+		cv2.imwrite(texturePath, numpy.full((4, 4, 3), 100, dtype=numpy.uint8))
+		values = jobValues()
+		values['diskTexturePath'] = texturePath
+		before = sequence.renderHash(values, [])
+		cv2.imwrite(texturePath, numpy.full((4, 4, 3), 200, dtype=numpy.uint8))
+		self.assertNotEqual(sequence.renderHash(values, []), before)
 
 	def testHashUsesGuiPrecision(self):
 		values = jobValues()
