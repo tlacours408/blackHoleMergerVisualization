@@ -84,10 +84,10 @@ class TestDisk(unittest.TestCase):
 		numpy.testing.assert_array_equal(bare, invisible)
 
 	def testDisabledDiskMatchesPhaseFiveRender(self):
-		# renders/phase5_default512.png was written before the disk existed, with the same camera, sky and quality.
+		# tests/reference/phase5_default512.png was written before the disk existed, with the same camera, sky and quality.
 		# Since Phase 22 a different integrator (Kerr-Schild) traces the same exact Schwarzschild field, so float rounding
 		# may differ by one 8-bit level on a few edge pixels: 278 of 262144 (0.11 percent) when it was introduced
-		reference = os.path.join(renderCli.appFolder, 'renders', 'phase5_default512.png')
+		reference = os.path.join(renderCli.appFolder, 'tests', 'reference', 'phase5_default512.png')
 		values = singleHole.settingsFor({'diskEnabled': False})
 		skyPath = os.path.join(renderCli.appFolder, values['skyPath'])
 		if not os.path.isfile(reference) or not os.path.isfile(skyPath):

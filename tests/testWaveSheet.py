@@ -199,10 +199,10 @@ class TestWaveSheet(unittest.TestCase):
 		self.assertLess(float(numpy.abs(through).max()), 1e-5)
 
 	def testOffMatchesStoredDefaultRender(self):
-		# renders/phase22_default512.png is the default scene after the Phase 22 move to the superposed Kerr-Schild
+		# tests/reference/phase22_default512.png is the default scene after the Phase 22 move to the superposed Kerr-Schild
 		# field; the Phase 11 and Phase 15 renders before it are kept unchanged. The tolerance allows float drift from
 		# later kernel edits on a few edge pixels.
-		reference = os.path.join(renderCli.appFolder, 'renders', 'phase22_default512.png')
+		reference = os.path.join(renderCli.appFolder, 'tests', 'reference', 'phase22_default512.png')
 		values = settings.defaultSettings()
 		skyPath = os.path.join(renderCli.appFolder, values['skyPath'])
 		if not os.path.isfile(reference) or not os.path.isfile(skyPath):

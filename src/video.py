@@ -4,13 +4,12 @@ Frame rate, size and file type come from the folder's manifest.json, so the vide
 frames wherever they were rendered. Folders with gaps, odd sizes or no sequence manifest are refused.
 """
 import os
-import shutil
 import subprocess
+
+import imageio_ffmpeg
 
 import sequence
 
-# Workspace FFmpeg; render machines without it fall back to an ffmpeg on PATH
-ffmpegPath = 'C:\\ffmpeg\\bin\\ffmpeg.exe'
 videoExtension = '.mp4'
 videoCodec = 'libx264'
 # Fixed review quality: CRF 18 is visually clean on star fields; 4:2:0 8-bit plays on every H.264 player
@@ -33,12 +32,11 @@ class VideoCancelled(VideoError):
 
 
 def findFfmpeg():
-	if os.path.isfile(ffmpegPath):
-		return ffmpegPath
-	onPath = shutil.which('ffmpeg')
-	if onPath is None:
-		raise VideoError('FFmpeg not found at ' + ffmpegPath + ' or on PATH')
-	return onPath
+	# The pinned pip build, so every machine encodes with the same FFmpeg; IMAGEIO_FFMPEG_EXE overrides it
+	try:
+		return imageio_ffmpeg.get_ffmpeg_exe()
+	except RuntimeError as error:
+		raise VideoError('FFmpeg not found: ' + str(error) + '; run setup.bat again')
 
 
 def sequenceInfo(folder):

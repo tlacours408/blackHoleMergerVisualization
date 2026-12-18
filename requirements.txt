@@ -9,3 +9,5 @@ PySide6-Essentials==6.12.1
 OpenEXR==3.5.5
 # Headless build avoids bundled Qt plugins that conflict with PySide6; writes 16-bit PNG and TIFF with alpha
 opencv-python-headless==5.1.0.95
+# FFmpeg with libx264 for Export video, installed by pip so no machine needs its own FFmpeg
+imageio-ffmpeg==0.8.2

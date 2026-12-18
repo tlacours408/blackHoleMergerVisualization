@@ -18,7 +18,8 @@ import settings
 import still
 
 
-appFolder = os.path.dirname(os.path.abspath(__file__))
+# Code lives in src/; assets, presets and renders sit one level up in the repository root
+appFolder = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def assetPath(path):

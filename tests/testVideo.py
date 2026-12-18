@@ -1,6 +1,6 @@
 """Video export: a 30-frame 1280 by 720 sequence encodes at its frame rate, frame count and size; bad folders are refused."""
-import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -47,10 +47,17 @@ class ProgressLog:
 		return not self.stop
 
 
+# The pip FFmpeg ships without ffprobe, so stream details come from FFmpeg's own report of a stream copy
+streamPattern = re.compile(r'Video: (\w+).*?, (\w+)\(.*?, (\d+)x(\d+).*?, ([\d.]+) fps')
+framePattern = re.compile(r'frame=\s*(\d+)')
+
+
 def probe(path):
-	ffprobe = os.path.join(os.path.dirname(video.findFfmpeg()), 'ffprobe')
-	command = [ffprobe, '-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name,width,height,r_frame_rate,nb_read_frames,pix_fmt', '-of', 'json', path]
-	return json.loads(subprocess.run(command, capture_output=True, text=True, check=True).stdout)['streams'][0]
+	command = [video.findFfmpeg(), '-hide_banner', '-i', path, '-map', '0:v:0', '-c', 'copy', '-f', 'null', '-']
+	report = subprocess.run(command, capture_output=True, text=True, check=True).stderr
+	stream = streamPattern.search(report)
+	frames = framePattern.findall(report)
+	return {'codec_name': stream.group(1), 'pix_fmt': stream.group(2), 'width': int(stream.group(3)), 'height': int(stream.group(4)), 'fps': stream.group(5), 'nb_read_frames': frames[-1]}
 
 
 class TestVideo(unittest.TestCase):
@@ -73,7 +80,7 @@ class TestVideo(unittest.TestCase):
 		self.assertEqual(stream['codec_name'], 'h264')
 		self.assertEqual(stream['pix_fmt'], 'yuv420p')
 		self.assertEqual((stream['width'], stream['height']), (probeWidth, probeHeight))
-		self.assertEqual(stream['r_frame_rate'], '30/1')
+		self.assertEqual(stream['fps'], '30')
 		self.assertEqual(int(stream['nb_read_frames']), probeFrameCount)
 		self.assertEqual((info['firstFrame'], info['lastFrame']), (probeFirstFrame, probeFirstFrame + probeFrameCount - 1))
 		self.assertEqual(log.reports[-1], (probeFrameCount, probeFrameCount))
@@ -85,7 +92,7 @@ class TestVideo(unittest.TestCase):
 		path = os.path.join(self.folder, 'ntsc.mp4')
 		video.encodeVideo(folder, path)
 		stream = probe(path)
-		self.assertEqual(stream['r_frame_rate'], '2997/100')
+		self.assertEqual(stream['fps'], '29.97')
 		self.assertEqual(int(stream['nb_read_frames']), 5)
 
 	def testGapIsRefused(self):

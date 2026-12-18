@@ -13,7 +13,7 @@
 		"projection": "dome",
 		"fieldOfView": 60.0,
 		"domeExterior": "black",
-		"skyPath": "sky/starmap_2020_4k.exr",
+		"skyPath": "../sky/starmap_2020_4k.exr",
 		"skyRotation": 0.0,
 		"skyExposure": 0.0,
 		"blackHoleEnabled": true,

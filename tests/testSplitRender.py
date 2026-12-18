@@ -26,7 +26,7 @@ def splitValues():
 
 
 def renderCommand(projectPath, frames, folder):
-	return [sys.executable, os.path.join(renderCli.appFolder, 'renderCli.py'), '--project', projectPath, '--frames', frames, '--out', folder]
+	return [sys.executable, os.path.abspath(renderCli.__file__), '--project', projectPath, '--frames', frames, '--out', folder]
 
 
 class TestSplitRender(unittest.TestCase):

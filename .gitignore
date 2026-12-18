@@ -4,15 +4,34 @@ __pycache__/
 *.pyc
 
 # Render output: frames, sequences and videos stay local. Small examples live in examples/
-renders/*
-# Reference images the tests compare against
-!renders/phase5_default512.png
-!renders/phase22_default512.png
+renders/
 
-# Half-written frames and videos from an interrupted render
+# Renders saved anywhere else (beside a project, for example) stay out too; only the asset folders keep media
+*.png
+*.jpg
+*.jpeg
+*.tif
+*.tiff
+*.exr
+*.mp4
+*.mov
+!examples/**
+!sky/**
+!textures/**
+!tests/reference/**
+
+# Half-written frames and videos from an interrupted render, and half-saved projects
 *.partial.*
+*.tmp
 
 # Local tool state and scratch projects
 .codex/
-test.bhmerger.json
+projects/test.bhmerger.json
 *.log
+blackHoleMerger.code-workspace
+
+# Docs stay local except the roadmap; each level is re-included so git can reach the one kept file
+docs/*
+!docs/notes/
+docs/notes/*
+!docs/notes/roadmap.md

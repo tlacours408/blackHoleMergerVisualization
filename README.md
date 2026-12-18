@@ -23,9 +23,17 @@ In the app, File > Presets loads a ready-made scene, the timeline plays the show
 - [examples/presets1024.png](examples/presets1024.png): the four presets.
 - [examples/ringdownLensing768.png](examples/ringdownLensing768.png): the merged hole from 40 M, with a secondary image of the Milky Way against the shadow's left edge (explained under Binary, "What lensing looks like").
 
-Plans: [plans/20261217_blackHoleMerger_plan.md](plans/20261217_blackHoleMerger_plan.md) (core renderer, done) and [plans/20261218_disksJetsKeyframes_plan.md](plans/20261218_disksJetsKeyframes_plan.md) (keyframes, mini disks, artistic extras, jets).
+Planned and deferred features: [docs/notes/roadmap.md](docs/notes/roadmap.md).
 
 License: MIT, see [LICENSE](LICENSE). The star map in `sky/` is NASA public domain; credit under Star map. The example disk texture `textures/denimFabric.jpg` is "Denim Fabric" by Rob Tuytel from [Poly Haven](https://polyhaven.com/a/denim_fabric), CC0.
+
+## Repository layout
+
+- `src/`: the app (`main.py` is the GUI, `renderCli.py` the command line) and the CUDA kernel `trace.cu`.
+- `tests/`: unit tests, the benchmark, and `tests/reference/` images the tests compare renders against.
+- `presets/`, `sky/`, `textures/`: presets, the star map and disk textures. Relative asset paths resolve from the repository root.
+- `projects/`: working scenes. `examples/`: small renders shown in this README. `renders/`: local output, not committed.
+- `docs/notes/roadmap.md`: planned and deferred features; the rest of `docs/` is local only. `tools/`: helper scripts not used by the app.
 
 ## Setup
 
@@ -60,7 +68,7 @@ To split one sequence across machines, share an output folder (for example `D:\b
 ## GPU check
 
 ```powershell
-.\.venv\Scripts\python.exe gpuCheck.py
+.\.venv\Scripts\python.exe src\gpuCheck.py
 ```
 
 Compiles a small CUDA kernel, adds one million numbers on the GPU and compares the result with NumPy. Expected output ends with:
@@ -182,7 +190,7 @@ Lensing (`trace.cu`, with the same field on the CPU in `kerrSchild.py`):
 What lensing looks like, and why:
 
 - Nothing in the renderer places a lensed image. Each pixel's light is traced back through the curved spacetime to where it came from, and the star map is read in that direction. Every lensing effect follows from that one rule.
-- A patch of sky behind a hole is seen twice. Light passing the hole on the same side as the source forms the primary image, shifted slightly outward. Light that swings around the far side forms a secondary image on the opposite side of the hole: mirrored, squeezed into a thin arc and pressed against the shadow's edge. Example: in a frame of `test_moveInFromRight` at 73.6 s (camera 40 M from the merged hole), the Milky Way runs down the right side of the hole, and a thin orange-brown arc hugs the shadow's left edge. Tracing those pixels shows the arc's light bent 37.8 degrees, arriving from within 11 degrees of the band on the right, which is bent only about 10 degrees.
+- A patch of sky behind a hole is seen twice. Light passing the hole on the same side as the source forms the primary image, shifted slightly outward. Light that swings around the far side forms a secondary image on the opposite side of the hole: mirrored, squeezed into a thin arc and pressed against the shadow's edge. Example: in a frame of `projects/test_moveInFromRight.bhmerger.json` at 73.6 s (camera 40 M from the merged hole), the Milky Way runs down the right side of the hole, and a thin orange-brown arc hugs the shadow's left edge. Tracing those pixels shows the arc's light bent 37.8 degrees, arriving from within 11 degrees of the band on the right, which is bent only about 10 degrees.
 - A source directly behind a hole is stretched into a full circle, the Einstein ring (tested in `tests/testSchwarzschild.py`, TestEinsteinRing).
 - The black shadow is every direction whose light would have come from inside the horizon. Just outside it, light that circled the hole one or more times forms the thin bright photon ring, where the whole sky is compressed. That compression is the grey halo of smeared stars around the shadow. A spinning hole's shadow is shifted sideways and flattened on the side where light orbits with the spin (Bardeen 1973; tested in `tests/testKerr.py`).
 
@@ -248,8 +256,8 @@ The bar under the preview moves through the show in frames at the Frame rate set
 ## Render a still
 
 ```powershell
-.\.venv\Scripts\python.exe renderCli.py --out renders\still.png
-.\.venv\Scripts\python.exe renderCli.py --settings mySettings.json --out renders\still.png
+.\.venv\Scripts\python.exe src\renderCli.py --out renders\still.png
+.\.venv\Scripts\python.exe src\renderCli.py --settings mySettings.json --out renders\still.png
 ```
 
 The settings file is JSON holding only the values to change; every other setting uses its default from settings.py. The `--out` extension must match `outputFormat` (`.png`, or `.tif`/`.tiff`). Example: `{"skyPath": "", "viewPitch": 30}` renders the labeled test sky with the target 30 degrees toward the dome front. `--project scene.bhmerger.json` renders a saved project instead, with its camera keys applied at its show time.
@@ -267,8 +275,8 @@ The folder's `manifest.json` holds a hash of every setting except Show time and 
 Several machines can split one sequence. Copy the project folder (and its sky file) to each, then render different ranges into one shared folder. Each job creates the manifest only if it is absent and refuses a folder whose hash differs:
 
 ```powershell
-.\.venv\Scripts\python.exe renderCli.py --project scene.bhmerger.json --frames 0-599 --out \\server\renders\scene
-.\.venv\Scripts\python.exe renderCli.py --project scene.bhmerger.json --frames 600-1200 --out \\server\renders\scene
+.\.venv\Scripts\python.exe src\renderCli.py --project scene.bhmerger.json --frames 0-599 --out \\server\renders\scene
+.\.venv\Scripts\python.exe src\renderCli.py --project scene.bhmerger.json --frames 600-1200 --out \\server\renders\scene
 ```
 
 ### Recovery
@@ -294,7 +302,7 @@ Size grows with the square of the width: a 2048 dome needs about a quarter of th
 
 Export video (File menu, Ctrl+Shift+E, or the button under the preview) asks for a finished sequence folder and a file name, then encodes the frames to an H.264 MP4 for review. The frame rate, size and file type come from the folder's `manifest.json`, so a folder split-rendered on several machines exports the same way. The video starts at the folder's first frame and runs to its last; the bar shows frames encoded, and Cancel stops the encode. The file is written as `name.partial.mp4` and renamed when complete.
 
-FFmpeg comes from `C:\ffmpeg\bin\ffmpeg.exe`, or from PATH when that file is missing.
+FFmpeg comes from the `imageio-ffmpeg` package that setup.bat installs, so no separate FFmpeg install is needed. To use another build, set the `IMAGEIO_FFMPEG_EXE` environment variable to its `ffmpeg.exe`.
 
 Limits:
 
@@ -308,7 +316,7 @@ Limits:
 ## Tests
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test*.py" -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -t . -p "test*.py" -v
 ```
 
 GPU benchmark (512 preview and 4096 production against the speed targets):

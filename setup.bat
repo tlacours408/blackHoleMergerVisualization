@@ -47,7 +47,7 @@ if errorlevel 1 (
 )
 
 echo Checking the GPU...
-".venv\Scripts\python.exe" gpuCheck.py
+".venv\Scripts\python.exe" src\gpuCheck.py
 if errorlevel 1 (
 	echo FAILURE: setup finished but the GPU check failed; see README.md, Render machines.
 	goto finish
