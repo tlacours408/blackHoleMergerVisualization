@@ -4,7 +4,7 @@ Physics-informed renderer for a black hole binary from inspiral through ringdown
 
 ![Two black holes inside a circumbinary disk](examples/binaryPerspective1920.jpg)
 
-*Two black holes, seen from 65° above the disk, with the Milky Way lensed into a figure-eight around them. Yes, it looks like an owl.*
+*Two black holes, seen from 65Â° above the disk, with the Milky Way lensed into a figure-eight around them. Yes, it looks like an owl.*
 
 ## Contents
 
@@ -47,8 +47,6 @@ In the app, File > Presets loads a ready-made scene, the timeline plays the show
 - [examples/presets1024.png](examples/presets1024.png): the four presets.
 - [examples/ringdownLensing768.png](examples/ringdownLensing768.png): the merged hole from 40 M, with a secondary image of the Milky Way against the shadow's left edge (explained under Binary, "What lensing looks like").
 
-Planned and deferred features: [docs/notes/roadmap.md](docs/notes/roadmap.md).
-
 License: MIT, see [LICENSE](LICENSE). The star map in `sky/` is NASA public domain; credit under Star map. The example disk texture `textures/denimFabric.jpg` is "Denim Fabric" by Rob Tuytel from [Poly Haven](https://polyhaven.com/a/denim_fabric), CC0.
 
 ## Repository layout
@@ -57,7 +55,8 @@ License: MIT, see [LICENSE](LICENSE). The star map in `sky/` is NASA public doma
 - `tests/`: unit tests, the benchmark, and `tests/reference/` images the tests compare renders against.
 - `presets/`, `sky/`, `textures/`: presets, the star map and disk textures. Relative asset paths resolve from the repository root.
 - `projects/`: working scenes. `examples/`: small renders shown in this README. `renders/`: local output, not committed.
-- `docs/notes/roadmap.md`: planned and deferred features; the rest of `docs/` is local only. `tools/`: helper scripts not used by the app.
+- [Roadmap](docs/notes/roadmap.md) lists planned and deferred features.
+- `tools/` contains helper scripts for development.
 
 ## Setup
 
@@ -65,7 +64,7 @@ Requires Windows, Python 3.14 and an NVIDIA GPU with a current driver. No CUDA T
 
 Tested on Python 3.14.6, RTX 5080 Laptop GPU (compute capability 12.0), driver 621.01.
 
-From the project folder in PowerShell:
+For manual setup, run these commands from the project folder in PowerShell. Skip this step if you used `launch.bat`.
 
 ```powershell
 py -3.14 -m venv .venv
@@ -75,7 +74,7 @@ py -3.14 -m venv .venv
 
 ## Render machines
 
-Any Windows 10 or 11 PC with an NVIDIA GPU of the Turing generation or newer (compute capability 7.5 and up: RTX 20 series and later, Quadro RTX and later) can render. The pinned CuPy build uses CUDA 13, which dropped Maxwell, Pascal and Volta cards. Install a current NVIDIA driver from the 580 branch or newer (CUDA 13 needs it; NVIDIA no longer lists a single Windows minimum). Tested drivers: 621.01 on the RTX 5080 Laptop GPU and 617.14 on an RTX 4070 Ti SUPER.
+Any Windows 10 or 11 PC with an NVIDIA GPU of the Turing generation or newer (compute capability 7.5 and up: RTX 20 series and later, Quadro RTX and later) can render. The pinned CuPy build uses CUDA 13, which dropped Maxwell, Pascal and Volta cards. Install a current NVIDIA driver from the 580 branch or newer. Tested drivers: 621.01 on the RTX 5080 Laptop GPU and 617.14 on an RTX 4070 Ti SUPER.
 
 Measured with `tests\benchmark.py` on the RTX 4070 Ti SUPER (16 GB): preview 512 square 0.033 s, production 4096 square 1.58 s, oversized 9216 square in 2 tiles 7.6 s. A frame rendered there differs from the same frame rendered on the RTX 5080 Laptop GPU by at most 1 in 65535 in 16 of 262144 pixels, so machines can share one sequence.
 
@@ -87,7 +86,7 @@ Setup without typing:
 
 To render a project made on another machine, copy the project file together with its sky image, keeping the same relative path between them (the sky path is stored relative to the project file). The `.venv` is never copied; each machine builds its own.
 
-To split one sequence across machines, share an output folder (for example `D:\blackHoleMerger\renders` on one machine), open the same project on each machine, set each machine's timeline Range to a different part of the show (for example frames 0 to 599 on one and 600 to 1200 on the other) and press Render range into the shared folder on each. Each job checks the folder's `manifest.json`, so a machine whose project differs is refused instead of mixing frames; see Render a frame range below. The command line does the same with `--frames`.
+For multi-machine rendering, see [Render a frame range](#render-a-frame-range).
 
 ## GPU check
 
@@ -107,7 +106,7 @@ On failure it prints `FAILURE:` with the error text and exits with code 1. Commo
 
 The default sky is NASA SVS *Deep Star Maps 2020*, celestial coordinates, 4k:
 
-- Page: https://science.nasa.gov/svs/deep-star-maps-2020 (formerly https://svs.gsfc.nasa.gov/4851)
+- Page: https://science.nasa.gov/svs/deep-star-maps-2020
 - File: `starmap_2020_4k.exr`, 4096 by 2048, half-float OpenEXR, about 34 MB
 - Direct link: https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004800/a004851/starmap_2020_4k.exr
 - The repository includes it as `sky/starmap_2020_4k.exr` (the default `skyPath`). To fetch it again:
@@ -127,12 +126,6 @@ Sharper versions (8k, 16k and up) are on the same page; set `skyPath` to use one
 
 ## Run the app
 
-Startup:
-
-1. Complete Setup above once, so `.venv` exists.
-2. Optionally download the star map (Star map above); without it the labeled test sky is used and the status bar says so.
-3. Double-click `launch.bat`.
-
 The left panel holds every setting; the preview on the right uses the "Preview quality" section, which is never saved. The preview width sets its size and its height keeps the output's width-to-height ratio. File > Export still renders one image at the Quality and Output settings, in the Output file type.
 
 Number boxes: drag left or right to change (Shift fine, Ctrl coarse), or click and type.
@@ -150,8 +143,6 @@ File > Presets loads a demonstration scene as an untitled project, so Save asks 
 - **Merger**. The same pair through the whole show: 30 s inspiral, 4 s plunge, 6 s ringdown. Show time 32 s is in the plunge. The camera orbits slowly from azimuth 0 to 120 degrees and pushes in from 120 M to 100 M by the plunge and to 60 M at the end of the ringdown.
 - **Gravitational-wave sheet**. The pair without the disk over the rippled wave sheet, at 32 s. The camera is raised 30 to 35 degrees and drifts from azimuth -30 to 30 degrees while closing from 220 M to 180 M, so the spiral crests show across the sheet.
 
-Render range on a preset renders its keyed camera; Play on the timeline previews it.
-
 ## Projections
 
 All projections share the orbit camera: the view axis points at the target, tilted by view pitch and turned by roll.
@@ -166,7 +157,7 @@ Output file types: PNG or TIFF at 8 or 16 bits per channel (default 16-bit PNG).
 
 ## Accretion disk
 
-The disk is a thin glowing plane in the orbital plane, lensed by the holes, with Doppler beaming and gravitational redshift. Its look follows a thin accretion disk:
+The disk is a thin glowing plane in the orbital plane, lensed by the holes, with Doppler beaming and gravitational redshift.
 
 - **Temperature**. The gas fades to dark at the inner edge, where it stops being held in orbit, and is hottest just outside it, at 49/36 of the inner radius: T is proportional to r^-3/4 (1 - sqrt(r_in / r))^1/4. Farther out it cools roughly as r^-3/4 and shifts toward red. Temperature sets the hottest ring.
 - **Opacity**. Disk opacity applies at the hottest ring. Cooler gas is clearer: local opacity is Disk opacity times (T / T_peak) to the power Opacity falloff (default 4; 0 gives one opacity everywhere). Glow scales with opacity, so see-through gas is also dimmer.
@@ -174,17 +165,17 @@ The disk is a thin glowing plane in the orbital plane, lensed by the holes, with
 - **Turbulence**. A streaky brightness pattern that orbits with the gas. Turbulence sets its strength, Turbulence detail the number of ever finer layers (default 5), and Streak stretch how many times longer the cells are along the orbit than across it (default 4). The seed picks the pattern.
 - **Disk texture** (artistic license). Any PNG, JPG or TIFF image laid on the disk; empty means none. The repository includes `textures/denimFabric.jpg`, a CC0 denim. The image is wrapped around the ring: angle runs along its width, and log radius from the inner edge along its height. Disk texture repeats (even, default 8) sets how many tiles go around, and tile height follows so tiles keep the image's proportions at every radius. Tiles are mirrored, so neighbouring edges match and the ring closes without a seam. The texture orbits with the gas like the turbulence, so the faster inner disk shears it into a spiral over time. It multiplies the disk's light after the physics: the image is converted to linear light and scaled to an average brightness of 1, so the disk keeps its overall brightness and the image its hue. Lensing, Doppler beaming and gravitational redshift still shape the result, so the approaching side stays brighter. Opacity is unchanged. A missing texture file is an error, shown on the preview. Replacing the image under the same file name changes the sequence hash, so a resumed render never mixes the two.
 
-Projects saved before these settings existed open with the defaults above. The disk is still a flat illustration of a thin disk, not a gas simulation: it has no thickness, and its density, cavity edge and turbulence are not computed from fluid dynamics.
+The disk has no thickness. The renderer uses a simplified model for gas density, the cavity edge and turbulence instead of simulating fluid dynamics.
 
 ## Binary
 
-The Black hole section sets each hole's mass in solar masses and the starting separation in units of the total mass M. Black holes chooses two (the default) or one; one renders a single hole of the total mass at the origin, as before two holes existed. Orbit phase sets the first hole's starting angle; at the default 90 degrees the default camera sees the pair side by side.
+The Black hole section sets each hole's mass in solar masses and the starting separation in units of the total mass M. Black holes chooses two (the default) or one; one renders a single hole of the total mass at the origin. Orbit phase sets the first hole's starting angle; at the default 90 degrees the default camera sees the pair side by side.
 
 New projects show the pair from 120 M with a circumbinary disk from 40 to 100 M.
 
 Assumptions in `binary.py`:
 
-- Units are geometric: G = c = total mass = 1, so sizes and times scale with the pair's total mass. The masses only set the mass ratio, the km label and later the real-time clock.
+- Units are geometric: G = c = total mass = 1, so sizes and times scale with the pair's total mass. The renderer uses the total mass to convert distances to kilometers and physical durations to seconds.
 - The orbit is circular and Newtonian (Kepler's third law, angular frequency a^-1.5 for separation a). Both holes orbit the barycenter at the origin; each sits at the other's mass share of the separation, so the heavier hole is closer to the center.
 - The default orbital plane is XY with the orbit counterclockwise seen from +Z.
 
@@ -215,8 +206,8 @@ What lensing looks like, and why:
 
 - Nothing in the renderer places a lensed image. Each pixel's light is traced back through the curved spacetime to where it came from, and the star map is read in that direction. Every lensing effect follows from that one rule.
 - A patch of sky behind a hole is seen twice. Light passing the hole on the same side as the source forms the primary image, shifted slightly outward. Light that swings around the far side forms a secondary image on the opposite side of the hole: mirrored, squeezed into a thin arc and pressed against the shadow's edge. Example: in a frame of `projects/test_moveInFromRight.bhmerger.json` at 73.6 s (camera 40 M from the merged hole), the Milky Way runs down the right side of the hole, and a thin orange-brown arc hugs the shadow's left edge. Tracing those pixels shows the arc's light bent 37.8 degrees, arriving from within 11 degrees of the band on the right, which is bent only about 10 degrees.
-- A source directly behind a hole is stretched into a full circle, the Einstein ring (tested in `tests/testSchwarzschild.py`, TestEinsteinRing).
-- The black shadow is every direction whose light would have come from inside the horizon. Just outside it, light that circled the hole one or more times forms the thin bright photon ring, where the whole sky is compressed. That compression is the grey halo of smeared stars around the shadow. A spinning hole's shadow is shifted sideways and flattened on the side where light orbits with the spin (Bardeen 1973; tested in `tests/testKerr.py`).
+- A source directly behind a hole is stretched into a full circle, the Einstein ring.
+- The black shadow is every direction whose light would have come from inside the horizon. Just outside it, light that circled the hole one or more times forms the thin bright photon ring, where the whole sky is compressed. That compression is the grey halo of smeared stars around the shadow. A spinning hole's shadow is shifted sideways and flattened on the side where light orbits with the spin (Bardeen 1973).
 
 Where the math lives, in the order a pixel goes through it:
 
@@ -234,7 +225,7 @@ Where the math lives, in the order a pixel goes through it:
 
 These formulas are accurate when the holes are far apart. Near 6 M the real inspiral runs faster than this law predicts.
 
-Inspiral duration (Merger timing section) is how long the inspiral lasts in the show. Show time maps to physical time with one constant factor, so the orbits quicken toward the end as they do in nature. For the defaults (36 and 29 solar masses from 20 M), the inspiral takes 4.02 s in nature and 34.2 orbits; a 30 s show runs at 0.134 real seconds per show second. Read-only rows show the real duration, the time scale and the orbit count for the current settings.
+Changing Inspiral duration stretches or compresses playback without changing the number of orbits. The orbits still quicken toward the merger. For the defaults (36 and 29 solar masses from 20 M), the inspiral takes 4.02 s in nature and 34.2 orbits; a 30 s inspiral runs at 0.134 real seconds per show second. Read-only rows show the real duration, the time scale and the orbit count for the current settings.
 
 After the inspiral come the plunge and the ringdown. All three are in units of the total mass M; seconds come only from the solar masses.
 
@@ -261,7 +252,7 @@ Turn on Wave sheet in the Gravitational waves group to draw a translucent grid s
 - **Pattern**. Height follows the l = m = 2 quadrupole: two spiral arms, cos(2 Phi(t - r) - 2 phi), where Phi is the orbit angle at the retarded time t - r. Crests are half an orbital wavelength apart and move outward at the speed of light. The ripple grows as (r / r_o)^2 inside the larger hole's orbit radius r_o (at the starting separation) and falls off as (r_o / r)^p outside it, where p is Ripple falloff.
 - **Through the merger**. The sheet shows the waves' history: each radius r shows what the pair emitted a time r ago, before the start included. In the inspiral the waves chirp: crests tighten as the orbit speeds up, and the ripple grows as strain does, as 6 M / separation. Through the plunge the height holds at its peak and the pattern turns with the holes. In the ringdown the pattern turns at half the remnant's l = m = 2 mode frequency (oscillation 0.37367 / M_f), so the waves ring at the mode frequency, and the height decays at its damping rate (0.08896 / M_f). The last ripples keep travelling outward after the merger.
 - **Settings**. Wave height is the ripple height in M at the merger peak (default 10, up to 50); earlier ripples are smaller, 0.3 times it from the default 20 M start. Ripple falloff p (default 0, range 0 to 1) sets how fast ripples shrink away from the holes: 0 keeps full height to the sheet edge, like the JPL art; 0.5 keeps about a fifth at 300 M; 1 is the real 1/r fall, which leaves the far sheet nearly flat (at 300 M under 4 percent of the height at the orbit). Sheet height places the sheet's rest plane on the Z axis (default -15 M, below the orbital plane). Grid spacing (default 10 M) and sheet radius (default 600 M) set the grid and the sheet's edge. Sheet color, grid color and sheet opacity (default teal #0b3d4a, cyan #5fd3e0, 60 percent) take #rrggbb text or the Pick... button.
-- **Rendering**. Rays bent by the holes cross the sheet where they cross it, so the grid near the holes is lensed. Each crossing is lit by a fixed light with two-sided shading and dims whatever lies behind it by the sheet opacity; a ray bent back through the sheet sees it again.
+- **Rendering**. The black holes also lens the wave grid. Each crossing is lit by a fixed light with two-sided shading and dims whatever lies behind it by the sheet opacity; a ray bent back through the sheet sees it again.
 
 Limitations:
 
@@ -272,10 +263,10 @@ Limitations:
 
 ## Timeline and camera keys
 
-The bar under the preview moves through the show in frames at the Frame rate setting (Output section, default 30 fps, any positive rate with no upper limit). Frame 0 is the start; the last frame is the end of the ringdown, so the default 40 s show at 30 fps runs from frame 0 to 1200. Drag the slider or type a frame to scrub; the arrow buttons step one frame. Scrubbing sets Show time, which keeps 6 decimals, so frames stay distinct below 1,000,000 fps.
+The bar under the preview moves through the show in frames at the Frame rate setting (Output section, default 30 fps, any positive rate with no upper limit). Frame 0 is the start; the last frame is the end of the show, so the default 40 s show at 30 fps runs from frame 0 to 1200. Drag the slider or type a frame to scrub; the arrow buttons step one frame. Scrubbing sets Show time.
 
 - **Range and playback**. Range picks the first and last frame to play; it starts as the whole show and follows the show's end until changed. The range is not saved in the project. Play runs the range in real time from the wall clock: when the preview cannot render a frame in time, the frames in between are skipped, so 10 seconds of show takes 10 seconds to play. Playback stops on the range's last frame.
-- **Camera keys**. Set key stores the camera azimuth, elevation, roll, distance and target X, Y and Z at the current frame, replacing a key already there. The camera follows a smooth curve through the keys that never goes past a key value, and holds the first and last key's values before and after them. Azimuth is used as written, so keys at 0 and 720 degrees make two orbits (azimuth accepts plus or minus 36000). While keys exist, camera edits without Set key last only until the frame changes. Delete key removes the key at the current frame; the key list jumps to a key. Keys are saved in the project file; files saved before keys existed open with none. View pitch and all other settings are not keyed.
+- **Camera keys**. Set key stores the camera azimuth, elevation, roll, distance and target X, Y and Z at the current frame, replacing a key already there. The camera follows a smooth curve through the keys that never goes past a key value, and holds the first and last key's values before and after them. Azimuth is used as written, so keys at 0 and 720 degrees make two orbits (azimuth accepts plus or minus 36000). While keys exist, camera edits without Set key last only until the frame changes. Delete key removes the key at the current frame; the key list jumps to a key. Keys are saved in the project file. View pitch and all other settings are not keyed.
 
 ## Render a still
 
@@ -296,7 +287,7 @@ The folder's `manifest.json` holds a hash of every setting except Show time and 
 - Frame files but no manifest: refused, so renders it cannot check are never replaced.
 - A keyed camera that puts any frame of the range inside a horizon or static limit: refused before anything is written.
 
-Several machines can split one sequence. Copy the project folder (and its sky file) to each, then render different ranges into one shared folder. Each job creates the manifest only if it is absent and refuses a folder whose hash differs:
+To split a sequence across machines, copy the project and its sky file to each machine. Open the same project on each, set the timeline Range to non-overlapping frames and choose Render range. Select the same shared output folder on every machine. The first job creates `manifest.json`. Each subsequent job checks that the project matches. These commands split the default show between two machines. Run one command on each.
 
 ```powershell
 .\.venv\Scripts\python.exe src\renderCli.py --project scene.bhmerger.json --frames 0-599 --out \\server\renders\scene
@@ -343,7 +334,9 @@ Limits:
 .\.venv\Scripts\python.exe -m unittest discover -s tests -t . -p "test*.py" -v
 ```
 
-GPU benchmark (512 preview and 4096 production against the speed targets):
+The Einstein ring test is in `tests/testSchwarzschild.py` (`TestEinsteinRing`). Tests for the shadow of a spinning black hole are in `tests/testKerr.py`.
+
+Run the GPU benchmark to measure preview and production render times.
 
 ```powershell
 .\.venv\Scripts\python.exe tests\benchmark.py
