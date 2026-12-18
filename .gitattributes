@@ -1,0 +1,13 @@
+# Normalize text files; Windows batch files must keep CRLF or cmd misreads them
+* text=auto
+*.bat text eol=crlf
+*.py text eol=lf
+*.cu text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.exr binary
+*.mp4 binary
+*.tif binary

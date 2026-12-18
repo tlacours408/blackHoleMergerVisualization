@@ -1,0 +1,11 @@
+# Tested 2026-12-17 on Python 3.14.6, Windows 11, RTX 5080 Laptop GPU (compute capability 12.0), driver 621.01
+# ctk extra installs NVRTC and the CUDA runtime from pip, so no separate CUDA Toolkit or Visual Studio is needed
+cupy-cuda13x[ctk]==14.3.0
+numpy==2.5.5
+scipy==1.18.1
+# Essentials only: widgets and GUI without the WebEngine download
+PySide6-Essentials==6.12.1
+# Reads the NASA SVS star map, which is published only as half-float EXR; the pip OpenCV build has no EXR codec
+OpenEXR==3.5.5
+# Headless build avoids bundled Qt plugins that conflict with PySide6; writes 16-bit PNG and TIFF with alpha
+opencv-python-headless==5.1.0.95

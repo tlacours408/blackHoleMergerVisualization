@@ -1,0 +1,18 @@
+# Local Python environment, made by setup.bat
+.venv/
+__pycache__/
+*.pyc
+
+# Render output: frames, sequences and videos stay local. Small examples live in examples/
+renders/*
+# Reference images the tests compare against
+!renders/phase5_default512.png
+!renders/phase22_default512.png
+
+# Half-written frames and videos from an interrupted render
+*.partial.*
+
+# Local tool state and scratch projects
+.codex/
+test.bhmerger.json
+*.log
