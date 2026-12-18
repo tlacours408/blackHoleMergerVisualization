@@ -4,6 +4,8 @@ Physics-informed renderer for a black hole binary from inspiral through ringdown
 
 ![Two black holes inside a circumbinary disk](examples/binaryPerspective1920.jpg)
 
+*Two black holes, seen from 65° above the disk, with the Milky Way lensed into a figure-eight around them. Yes, it looks like an owl.*
+
 ## Quick start
 
 Needs Windows 10 or 11 and an NVIDIA GPU of the Turing generation or newer (RTX 20 series and up) with a current driver.

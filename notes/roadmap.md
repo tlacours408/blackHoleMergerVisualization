@@ -116,6 +116,16 @@ Design, as worked out 2026-12-18 (confirm the proposed defaults at the gate):
 - Before starting: per-component disks done first; decide whether streams are a flat illustration or need the volumetric disk work; decide whether the brightness color map is a mode or a separate setting.
 - Depends on: per-component disks, Phase 15 disk settings, possibly the volumetric disk.
 
+### Render watcher
+- Added 2026-12-18 at the user's request, after starting a second render on the NucBox and having no simple way to see its progress.
+- A small, separate, read-only window that shows what every render is doing on this computer and on connected render machines. Closing it leaves renders running; it never starts, pauses or cancels anything.
+- Reference: astroimageToDistance's `server/monitor.py`, the "Astro Image Server" window. It is a PySide6 window that polls on a QTimer and lists jobs in a table with colored states (running, waiting, complete, failed). The selected row shows full details, and a footer shows free disk space.
+- Proposed per render job: machine, project, output folder, frames done of total, seconds per frame, estimated time left, last log line, the newest frame as a thumbnail, and a stalled warning when no frame has arrived for several frame-times. Per machine: GPU name, use and memory, and free disk space.
+- Proposed data source: renderCli.py and the GUI's Render range write a small status.json beside manifest.json after each frame, holding host, process id, frame range, frames done, seconds per frame, start time and last error. The watcher then only reads files, locally or over a share such as `\\<render machine>\BlackHoleMerger\renders`, with no remoting and no stored credentials. Machine GPU stats need either remoting or the renderer writing them into status.json as well.
+- Launch: watch.bat (and a desktop icon from setup.bat), like launch.bat.
+- Before starting: how machines are listed (a config file of share paths, or found automatically); whether GPU stats come from status.json or remoting; whether finished jobs stay listed and for how long; whether it should notify when a render finishes or stalls.
+- Depends on: renderCli.py and main.py Render range writing status.json; sequence.py's manifest and frame naming.
+
 ## Timeline
 
 ### Keyframing beyond the camera
