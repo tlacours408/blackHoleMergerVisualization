@@ -4,7 +4,7 @@ Physics-informed renderer for a black hole binary from inspiral through ringdown
 
 ![Two black holes inside a circumbinary disk](examples/binaryPerspective1920.jpg)
 
-*Two black holes, seen from 65Â° above the disk, with the Milky Way lensed into a figure-eight around them. Yes, it looks like an owl.*
+*Two black holes, seen from 65° above the disk, with the Milky Way lensed into a figure-eight around them. Yes, it looks like an owl.*
 
 ## Contents
 
