@@ -18,12 +18,12 @@ Physics-informed renderer for a black hole binary from inspiral through ringdown
 - [Run the app](#run-the-app)
 	- [Presets](#presets)
 	- [Projections](#projections)
-- Physics and look
+- [Physics and look](#accretion-disk)
 	- [Accretion disk](#accretion-disk)
 	- [Binary](#binary)
 	- [Merger timing](#merger-timing)
 	- [Gravitational waves](#gravitational-waves)
-- Rendering
+- [Rendering](#timeline-and-camera-keys)
 	- [Timeline and camera keys](#timeline-and-camera-keys)
 	- [Render a still](#render-a-still)
 	- [Render a frame range](#render-a-frame-range) ([Recovery](#recovery), [Storage](#storage))
