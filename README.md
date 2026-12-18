@@ -6,6 +6,30 @@ Physics-informed renderer for a black hole binary from inspiral through ringdown
 
 *Two black holes, seen from 65° above the disk, with the Milky Way lensed into a figure-eight around them. Yes, it looks like an owl.*
 
+## Contents
+
+- [Quick start](#quick-start)
+- [Examples](#examples)
+- [Repository layout](#repository-layout)
+- [Setup](#setup)
+	- [Render machines](#render-machines)
+	- [GPU check](#gpu-check)
+	- [Star map](#star-map)
+- [Run the app](#run-the-app)
+	- [Presets](#presets)
+	- [Projections](#projections)
+- Physics and look
+	- [Accretion disk](#accretion-disk)
+	- [Binary](#binary)
+	- [Merger timing](#merger-timing)
+	- [Gravitational waves](#gravitational-waves)
+- Rendering
+	- [Timeline and camera keys](#timeline-and-camera-keys)
+	- [Render a still](#render-a-still)
+	- [Render a frame range](#render-a-frame-range) ([Recovery](#recovery), [Storage](#storage))
+	- [Export video](#export-video)
+- [Tests](#tests)
+
 ## Quick start
 
 Needs Windows 10 or 11 and an NVIDIA GPU of the Turing generation or newer (RTX 20 series and up) with a current driver.
